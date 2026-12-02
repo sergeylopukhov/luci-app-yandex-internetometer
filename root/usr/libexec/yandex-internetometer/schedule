@@ -3,16 +3,33 @@
 frequency=$1
 hour=$2
 minute=$3
-case "$frequency" in daily|hourly) ;; *) exit 1;; esac
+weekday=${4:-1}
+monthday=${5:-01}
+case "$frequency" in
+	daily|hourly) ;;
+	weekly) case "$weekday" in [0-6]) ;; *) exit 1;; esac ;;
+	monthly) case "$monthday" in 0[1-9]|[12][0-9]|3[01]) ;; *) exit 1;; esac ;;
+	*) exit 1;;
+esac
+due() {
+	[ "$2" = "$minute" ] || return 1
+	[ "$frequency" = hourly ] && return 0
+	[ "$1" = "$hour" ] || return 1
+	case "$frequency" in
+		weekly) [ "$3" = "$weekday" ];;
+		monthly) [ "$4" = "$monthday" ];;
+		daily) return 0;;
+	esac
+}
 case "$hour" in [01][0-9]|2[0-3]) ;; *) exit 1;; esac
 case "$minute" in [0-5][0-9]) ;; *) exit 1;; esac
 umask 077
 state=${YANDEX_INTERNETOMETER_STATE_DIR:-/var/run/yandex-internetometer}
 mkdir -p "$state" || exit 1
 while :; do
-	set -- $(date '+%Y%m%d %H %M %S')
+	set -- $(date '+%Y%m%d %H %M %w %d')
 	slot="$1-$2-$3"
-	if [ "$3" = "$minute" ] && { [ "$frequency" = hourly ] || [ "$2" = "$hour" ]; } &&
+	if due "$2" "$3" "$4" "$5" &&
 		[ "$(cat "$state/schedule-slot" 2>/dev/null)" != "$slot" ]; then
 		printf '%s\n' "$slot" > "$state/schedule-slot" || exit 1
 		if result="$(yandex-internetometer run --json)"; then

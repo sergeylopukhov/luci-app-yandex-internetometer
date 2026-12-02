@@ -4,6 +4,7 @@ usage: python3 tests/test-packages.py [native-dir] [arch...]
 Without native-dir the native engine is built with zig for the listed (or a default) set.
 """
 import io
+import json
 import pathlib
 import struct
 import subprocess
@@ -75,6 +76,9 @@ def main():
             for script in ('etc/init.d/yi_schedule', 'usr/libexec/yandex-internetometer/schedule', 'usr/libexec/yandex-internetometer/notify'):
                 check(data.getmember('./' + script).mode & 0o111, f'{script} not executable')
             names = set(data.getnames())
+            menu = json.load(data.extractfile('./usr/share/luci/menu.d/luci-app-yandex-internetometer.json'))
+            check(set(menu) == {'admin/status/yandex-internetometer'}, 'unexpected standalone menu item')
+            check('./www/luci-static/resources/view/status/yi-schedule.js' not in names, 'obsolete schedule page')
             for path in ('./usr/bin/yandex-internetometer', './usr/libexec/yandex-internetometer/transfer',
                          './usr/libexec/yandex-internetometer/migrate-settings', './etc/config/yandex-internetometer',
                          './www/luci-static/resources/view/status/yandex-internetometer-live.js',

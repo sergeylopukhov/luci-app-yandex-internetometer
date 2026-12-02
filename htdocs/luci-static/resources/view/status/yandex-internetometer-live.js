@@ -31,6 +31,34 @@ var dismissedUpdateStorageKey = 'yandexInternetometerDismissedUpdate';
 var updateCommand = 'curl -fsSL https://sergeylopukhov.github.io/luci-app-yandex-internetometer/install.sh | sh -s -- --yes';
 var translations = {
 	ru: {
+		"Schedule and notifications": "Расписание и уведомления",
+		"Scheduled tests use the router clock. If a test is already running, the slot is skipped.": "Время указано по часам роутера. Если уже идёт замер, плановый запуск пропускается.",
+		"Enable scheduled tests": "Включить замеры по расписанию",
+		"Frequency": "Периодичность",
+		"Daily": "Ежедневно",
+		"Hourly": "Каждый час",
+		"Weekly": "Еженедельно",
+		"Monthly": "Ежемесячно",
+		"Hour": "Час",
+		"Day of the week": "День недели",
+		"Day of the month": "Число месяца",
+		"Months without the selected date are skipped.": "Если в месяце нет выбранного числа, замер пропускается.",
+		"Minute": "Минута",
+		"Send results to Telegram": "Отправлять результаты в Telegram",
+		"Bot token": "Токен бота",
+		"Chat ID": "ID чата",
+		"Send results to Gotify": "Отправлять результаты в Gotify",
+		"Gotify server URL": "Адрес сервера Gotify",
+		"Enter an HTTP or HTTPS server URL.": "Укажите адрес сервера с http:// или https://.",
+		"Application token": "Токен приложения",
+		"Monday": "Понедельник",
+		"Tuesday": "Вторник",
+		"Wednesday": "Среда",
+		"Thursday": "Четверг",
+		"Friday": "Пятница",
+		"Saturday": "Суббота",
+		"Sunday": "Воскресенье",
+
 		"Automatic": "Автоматически",
 		"History period": "Период истории",
 		"Details": "Подробности",
@@ -1363,13 +1391,80 @@ function setShowDecimals(value) {
 	renderHistory();
 }
 
+function renderScheduleSettings() {
+	var m = new form.Map('yi_schedule', T('Schedule and notifications'),
+		T('Scheduled tests use the router clock. If a test is already running, the slot is skipped.'));
+	var s = m.section(form.NamedSection, 'main', 'schedule');
+	var o = s.option(form.Flag, 'enabled', T('Enable scheduled tests'));
+	o.rmempty = false;
+
+	o = s.option(form.ListValue, 'frequency', T('Frequency'));
+	o.value('daily', T('Daily'));
+	o.value('hourly', T('Hourly'));
+	o.value('weekly', T('Weekly'));
+	o.value('monthly', T('Monthly'));
+	o.default = 'daily';
+
+	function timeField(name, label, count, defaultValue) {
+		var field = s.option(form.ListValue, name, label);
+		for (var i = 0; i < count; i++) {
+			var value = ('0' + i).slice(-2);
+			field.value(value);
+		}
+		field.default = defaultValue;
+		return field;
+	}
+	var hour = timeField('hour', T('Hour'), 24, '03');
+	hour.retain = true;
+	['daily', 'weekly', 'monthly'].forEach(function(mode) { hour.depends('frequency', mode); });
+	o = s.option(form.ListValue, 'weekday', T('Day of the week'));
+	['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].forEach(function(day, index) {
+		o.value(String((index + 1) % 7), T(day));
+	});
+	o.default = '1';
+	o.retain = true;
+	o.depends('frequency', 'weekly');
+	o = s.option(form.ListValue, 'monthday', T('Day of the month'));
+	for (var day = 1; day <= 31; day++) {
+		o.value(('0' + day).slice(-2), String(day));
+	}
+	o.default = '01';
+	o.retain = true;
+	o.description = T('Months without the selected date are skipped.');
+	o.depends('frequency', 'monthly');
+	timeField('minute', T('Minute'), 60, '00');
+
+	function credential(name, label, channel, password) {
+		var field = s.option(form.Value, name, label);
+		field.depends(channel, '1');
+		field.retain = true;
+		field.rmempty = false;
+		field.password = password;
+		return field;
+	}
+	s.option(form.Flag, 'telegram', T('Send results to Telegram'));
+	credential('telegram_token', T('Bot token'), 'telegram', true);
+	credential('telegram_chat', T('Chat ID'), 'telegram', false);
+	s.option(form.Flag, 'gotify', T('Send results to Gotify'));
+	o = credential('gotify_url', T('Gotify server URL'), 'gotify', false);
+	o.placeholder = 'https://gotify.example.org';
+	o.validate = function(section, value) {
+		return /^https?:\/\/[^\s/?#@]+(?:\/[^\s?#]*)?$/.test(value) || T('Enter an HTTP or HTTPS server URL.');
+	};
+	credential('gotify_token', T('Application token'), 'gotify', true);
+	return m.render();
+}
+
 return view.extend({
 	load: function() {
 		return Promise.all([
 			uci.load('yandex-internetometer'),
 				statusCall('status'),
 				fs.exec_direct('/usr/libexec/yandex-internetometer/update-check', [], 'json').catch(function() { return null; }),
-				historyCall('history')
+				historyCall('history'),
+				uci.load('yi_schedule').then(function() {
+					return !!uci.get('yi_schedule', 'main');
+				}, function() { return false; })
 		]);
 	},
 
@@ -1451,7 +1546,7 @@ return view.extend({
 		o.rmempty = false;
 		o.description = T('Writes additional troubleshooting messages to /var/run/yandex-internetometer/debug.log. Enable it only while diagnosing a problem; the log is removed after reboot.');
 
-		return m.render().then(function(formNode) {
+		return Promise.all([m.render(), data[4] ? renderScheduleSettings() : null]).then(function(forms) {
 			statusBox = E('div');
 			actionBox = E('div', { 'class': 'yandex-internetometer-actions' });
 			historyBox = E('section', { 'class': 'yandex-internetometer-history' });
@@ -1529,6 +1624,11 @@ return view.extend({
 					'.yandex-internetometer-chart-legend{display:flex;justify-content:center;gap:22px;font-size:12px;margin-top:8px}.yandex-internetometer-chart-legend span{display:inline-flex;align-items:center;gap:6px}.yandex-internetometer-chart-legend span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:currentColor}.yandex-internetometer-chart-legend .is-download{color:var(--yi-red)}.yandex-internetometer-chart-legend .is-upload{color:var(--yi-green)}.yandex-internetometer-chart-legend{flex-wrap:wrap;row-gap:6px}.yandex-internetometer-chart-legend .is-average,.yandex-internetometer-chart-legend .is-peak{color:var(--yi-muted)}.yandex-internetometer-chart-legend .is-average:before,.yandex-internetometer-chart-legend .is-peak:before{display:none}',
 					'.yandex-internetometer-history-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.yandex-internetometer-history-metric{display:grid;gap:5px;padding:13px;border-radius:9px;background:var(--yi-panel)}.yandex-internetometer-history-metric span,.yandex-internetometer-history-metric small{color:var(--yi-muted);font-size:12px}.yandex-internetometer-history-metric strong{font-size:20px;font-variant-numeric:tabular-nums}',
 					'.yandex-internetometer-history-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.yandex-internetometer-history-actions .btn{min-height:36px;padding:7px 12px;border:1px solid var(--yi-border);border-radius:8px;background:var(--yi-panel);color:var(--yi-text);cursor:pointer}.yandex-internetometer-history-table-wrap{overflow-x:auto}.yandex-internetometer-history-table{width:100%;font-variant-numeric:tabular-nums}.yandex-internetometer-history-table th,.yandex-internetometer-history-table td{color:var(--yi-text)!important;background:transparent!important}.yandex-internetometer-history-table thead th{color:var(--yi-muted)!important}.yandex-internetometer-history-empty{margin:0;color:var(--yi-muted)}.yandex-internetometer-history-speed{white-space:nowrap}.yandex-internetometer-history-peak{font-size:12px;color:var(--yi-muted)}',
+					'.yandex-internetometer-settings .control-group:has(input.cbi-input-password){display:flex}',
+					'.yandex-internetometer-settings input.cbi-input-password{min-width:0;flex:1}',
+					'.yandex-internetometer-settings input.cbi-input-password ~ button{font-size:0;min-width:42px;display:inline-flex;align-items:center;justify-content:center}',
+					'.yandex-internetometer-settings input.cbi-input-password ~ button::after{content:"";display:block;width:20px;height:20px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M2%2012s3.5-7%2010-7%2010%207%2010%207-3.5%207-10%207S2%2012%202%2012z%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}',
+					'.yandex-internetometer-settings input.cbi-input-password[type="text"] ~ button::after{mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M2%2012s3.5-7%2010-7%2010%207%2010%207-3.5%207-10%207S2%2012%202%2012z%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223%22%2F%3E%3Cpath%20d%3D%22M3%203l18%2018%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}',
 					'.yandex-internetometer-settings{margin-top:20px;background:var(--yi-bg);color:var(--yi-text);border:1px solid var(--yi-border);border-radius:12px;overflow:hidden}',
 					'.yandex-internetometer-settings>summary{cursor:pointer;padding:14px 18px;border-bottom:1px solid var(--yi-border);color:var(--yi-text);font-size:16px;font-weight:700;line-height:1.3;list-style-position:inside}',
 					'.yandex-internetometer-settings:not([open])>summary{border-bottom:0}',
@@ -1589,8 +1689,8 @@ return view.extend({
 				historyBox,
 				E('details', { 'class': 'yandex-internetometer-settings' }, [
 					E('summary', {}, T('Settings')),
-					formNode
-				])
+					forms[0]
+				].concat(forms[1] ? [forms[1]] : []))
 			]);
 
 			renderStatus(statusData);
