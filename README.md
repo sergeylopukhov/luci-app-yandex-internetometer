@@ -17,6 +17,8 @@
 
 Unofficial LuCI interface for router-side speed testing over the Yandex CDN. The project is not affiliated with Yandex.
 
+For a Linux computer or Mac, use the [standalone Internetometer CLI](https://github.com/sergeylopukhov/yandex-internetometer-cli).
+
 ### 🚀 Installation
 
 ```sh
@@ -68,6 +70,8 @@ Version history: [RELEASE_NOTES.md](RELEASE_NOTES.md).
 ## Русский
 
 Неофициальный LuCI-интерфейс для router-side замера скорости через CDN Яндекса. Проект не связан с Яндексом.
+
+Для Linux и macOS доступен [Яндекс Интернетометр CLI](https://github.com/sergeylopukhov/yandex-internetometer-cli) с выводом в терминале и в JSON.
 
 ### 🚀 Установка
 
