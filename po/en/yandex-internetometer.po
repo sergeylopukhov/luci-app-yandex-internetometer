@@ -5,3 +5,48 @@ msgstr ""
 "Language: en\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+
+msgid "Internetometer schedule"
+msgstr "Internetometer schedule"
+
+msgid "Scheduled tests use the router clock. If a test is already running, the slot is skipped."
+msgstr "Scheduled tests use the router clock. If a test is already running, the slot is skipped."
+
+msgid "Enable scheduled tests"
+msgstr "Enable scheduled tests"
+
+msgid "Frequency"
+msgstr "Frequency"
+
+msgid "Daily"
+msgstr "Daily"
+
+msgid "Hourly"
+msgstr "Hourly"
+
+msgid "Hour"
+msgstr "Hour"
+
+msgid "Minute"
+msgstr "Minute"
+
+msgid "Send results to Telegram"
+msgstr "Send results to Telegram"
+
+msgid "Bot token"
+msgstr "Bot token"
+
+msgid "Chat ID"
+msgstr "Chat ID"
+
+msgid "Send results to Gotify"
+msgstr "Send results to Gotify"
+
+msgid "Gotify server URL"
+msgstr "Gotify server URL"
+
+msgid "Enter an HTTP or HTTPS server URL."
+msgstr "Enter an HTTP or HTTPS server URL."
+
+msgid "Application token"
+msgstr "Application token"

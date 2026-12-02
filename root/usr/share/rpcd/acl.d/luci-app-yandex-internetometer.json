@@ -17,5 +17,18 @@
 				"/usr/libexec/yandex-internetometer/stop": [ "exec" ]
 			}
 		}
+	},
+	"yi-schedule-admin": {
+		"description": "Manage Internetometer schedule and notification credentials",
+		"read": {
+			"uci": [
+				"yi_schedule"
+			]
+		},
+		"write": {
+			"uci": [
+				"yi_schedule"
+			]
+		}
 	}
 }

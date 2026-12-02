@@ -69,6 +69,11 @@ def main():
             check(fields.get('Architecture') == arch, f"Architecture is {fields.get('Architecture')}")
             check(fields.get('Version') == VERSION + '-r1', 'version')
             check('migrate-settings' in control.extractfile('./postinst').read().decode(), 'postinst does not migrate settings')
+            check('./prerm' in control.getnames(), 'missing scheduler removal hook')
+            check('/etc/config/yi_schedule' in control.extractfile('./conffiles').read().decode().splitlines(), 'schedule config not preserved')
+            check(data.getmember('./etc/config/yi_schedule').mode & 0o777 == 0o600, 'schedule credentials permissions')
+            for script in ('etc/init.d/yi_schedule', 'usr/libexec/yandex-internetometer/schedule', 'usr/libexec/yandex-internetometer/notify'):
+                check(data.getmember('./' + script).mode & 0o111, f'{script} not executable')
             names = set(data.getnames())
             for path in ('./usr/bin/yandex-internetometer', './usr/libexec/yandex-internetometer/transfer',
                          './usr/libexec/yandex-internetometer/migrate-settings', './etc/config/yandex-internetometer',

@@ -155,3 +155,48 @@ msgstr ""
 
 msgid "Hide until the next version"
 msgstr ""
+
+msgid "Internetometer schedule"
+msgstr ""
+
+msgid "Scheduled tests use the router clock. If a test is already running, the slot is skipped."
+msgstr ""
+
+msgid "Enable scheduled tests"
+msgstr ""
+
+msgid "Frequency"
+msgstr ""
+
+msgid "Daily"
+msgstr ""
+
+msgid "Hourly"
+msgstr ""
+
+msgid "Hour"
+msgstr ""
+
+msgid "Minute"
+msgstr ""
+
+msgid "Send results to Telegram"
+msgstr ""
+
+msgid "Bot token"
+msgstr ""
+
+msgid "Chat ID"
+msgstr ""
+
+msgid "Send results to Gotify"
+msgstr ""
+
+msgid "Gotify server URL"
+msgstr ""
+
+msgid "Enter an HTTP or HTTPS server URL."
+msgstr ""
+
+msgid "Application token"
+msgstr ""

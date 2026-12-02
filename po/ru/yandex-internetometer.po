@@ -152,3 +152,48 @@ msgstr "макс."
 
 msgid "Hide until the next version"
 msgstr "Скрыть до следующей версии"
+
+msgid "Internetometer schedule"
+msgstr "Расписание Интернетометра"
+
+msgid "Scheduled tests use the router clock. If a test is already running, the slot is skipped."
+msgstr "Время указано по часам роутера. Если уже идёт замер, плановый запуск пропускается."
+
+msgid "Enable scheduled tests"
+msgstr "Включить замеры по расписанию"
+
+msgid "Frequency"
+msgstr "Периодичность"
+
+msgid "Daily"
+msgstr "Ежедневно"
+
+msgid "Hourly"
+msgstr "Каждый час"
+
+msgid "Hour"
+msgstr "Час"
+
+msgid "Minute"
+msgstr "Минута"
+
+msgid "Send results to Telegram"
+msgstr "Отправлять результаты в Telegram"
+
+msgid "Bot token"
+msgstr "Токен бота"
+
+msgid "Chat ID"
+msgstr "ID чата"
+
+msgid "Send results to Gotify"
+msgstr "Отправлять результаты в Gotify"
+
+msgid "Gotify server URL"
+msgstr "Адрес сервера Gotify"
+
+msgid "Enter an HTTP or HTTPS server URL."
+msgstr "Укажите адрес сервера с http:// или https://."
+
+msgid "Application token"
+msgstr "Токен приложения"

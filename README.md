@@ -47,6 +47,14 @@ HTTP tests are run by the native `transfer-native` module: a single process, per
 
 Packages are built separately for each OpenWrt architecture. On upgrade to 2.0.0, the streams and protocol settings are switched to "Auto" once; the previous values are kept in `uci show yandex-internetometer.previous`.
 
+### Scheduled measurements and notifications
+
+Open **Status → Internetometer schedule** in LuCI. Enable scheduled tests and choose a time on the router clock. You can run a test every hour at a selected minute or once a day. Click **Save & Apply** to activate the schedule. Completed measurements appear in History. If another test is already running when the scheduled time arrives, that run is skipped.
+
+You can send completed scheduled results to Telegram, Gotify, or both. For Telegram, enter a bot token and chat ID. For Gotify, enter the server URL and application token. Each message contains the measurement time, download and upload speeds, ping and jitter. Upload speed is omitted when the upload test is disabled.
+
+Scheduled tests and notifications are disabled by default. Delivery failures are recorded in the system log under `yandex-internetometer`.
+
 ### 🔄 Updating
 
 The same command updates an installed package. LuCI checks `version.json` over HTTPS every six hours and shows a link to the new release. Transport modes: `auto`, `http` and `https`; HTTPS is useful for diagnostics and as a quick fallback.
@@ -90,6 +98,14 @@ wget -qO- https://sergeylopukhov.github.io/luci-app-yandex-internetometer/instal
 Замер по HTTP выполняет нативный модуль `transfer-native`: один процесс, постоянные соединения и буферы фиксированного размера. Исходящая скорость считается по счётчику принятых байтов на сервере Яндекса, а не по записи в сокет роутера. Первая секунда замера — разгон, она в результат не входит. В режиме HTTPS и на ARMv4/ARMv5 используется движок на `curl` с проверкой TLS.
 
 Пакеты собираются отдельно для каждой архитектуры OpenWrt. При обновлении до 2.0.0 настройки потоков и протокола однократно переводятся в режим «Авто», прежние значения сохраняются в `uci show yandex-internetometer.previous`.
+
+### Замеры по расписанию и уведомления
+
+Откройте в LuCI **Статус → Расписание Интернетометра**. Включите замеры и укажите время по часам роутера. Замер можно запускать каждый час в выбранную минуту или раз в сутки. Нажмите **Сохранить и применить**, чтобы расписание вступило в силу. Завершённые замеры сохраняются в истории. Если в назначенное время уже идёт другой замер, запланированный запуск пропускается.
+
+Результаты плановых замеров можно отправлять в Telegram, Gotify или одновременно в оба сервиса. Для Telegram укажите токен бота и ID чата, для Gotify — адрес сервера и токен приложения. В сообщении указаны время замера, входящая и исходящая скорость, пинг и джиттер. Если исходящий замер отключён, его скорость в сообщении не показывается.
+
+По умолчанию замеры по расписанию и уведомления выключены. Ошибки доставки записываются в системный журнал с меткой `yandex-internetometer`.
 
 ### 🔄 Обновление
 
