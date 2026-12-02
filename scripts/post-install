@@ -1,9 +1,12 @@
 #!/bin/sh
 # APK post-install/post-upgrade and IPK postinst.
 
+[ -z "${IPKG_INSTROOT:-}" ] || exit 0
 rm -f /tmp/luci-indexcache.* 2>/dev/null || true
 
-# One-time, versioned settings migration; it never fails the installation.
+chmod 600 /etc/config/yi_schedule
+/etc/init.d/yi_schedule enable
+/etc/init.d/yi_schedule start
 if [ -x /usr/libexec/yandex-internetometer/migrate-settings ]; then
 	/usr/libexec/yandex-internetometer/migrate-settings || echo 'yandex-internetometer: settings migration will be retried on the next upgrade' >&2
 fi

@@ -26,8 +26,9 @@ Maintainer: Sergey Lopukhov <sergey.lopukhov@gmail.com>
 Architecture: $arch
 Description:  LuCI app for unofficial Yandex Internetometer-compatible speed tests
 EOF
-printf '%s\n' /etc/config/yandex-internetometer > "$work/control/conffiles"
+printf '%s\n' /etc/config/yandex-internetometer /etc/config/yi_schedule > "$work/control/conffiles"
 install -m 0755 "$root/scripts/post-install" "$work/control/postinst"
+install -m 0755 "$root/scripts/pre-deinstall" "$work/control/prerm"
 install -m 0755 "$root/scripts/post-deinstall" "$work/control/postrm"
 printf '2.0\n' > "$work/debian-binary"
 # Files are owned by root inside the package (GNU tar on CI, bsdtar locally).

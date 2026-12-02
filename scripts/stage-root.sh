@@ -6,6 +6,7 @@ out="${1:?output directory}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
 mkdir -p "$out/www"
 cp -a "$root/root/." "$out/"
+chmod 600 "$out/etc/config/yi_schedule"
 cp -a "$root/htdocs/." "$out/www/"
 find "$out" -name .DS_Store -exec trash {} + 2>/dev/null || find "$out" -name .DS_Store -delete
 mkdir -p "$out/usr/lib/lua/luci/i18n"

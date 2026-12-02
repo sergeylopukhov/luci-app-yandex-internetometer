@@ -9,15 +9,15 @@ on:
       release_tag:
         description: Existing immutable tag to publish
         required: true
-        default: v2.1.11
+        default: v2.2.0
 
 permissions:
   contents: write
 
 env:
   PKG_NAME: luci-app-yandex-internetometer
-  PROJECT_VERSION: 2.1.11
-  PKG_VERSION: 2.1.11-r1
+  PROJECT_VERSION: 2.2.0
+  PKG_VERSION: 2.2.0-r1
 
 jobs:
   build:
@@ -55,6 +55,7 @@ jobs:
           node tests/test-history-ui.js
           node tests/test-status-ui.js
           node tests/test-animation-ui.js
+          python3 tests/test-schedule.py
           sh tests/test-state.sh
           sh tests/test-migration.sh
           cc -std=c99 -Wall -Wextra -Werror -O2 src/transfer.c -o /tmp/yi-transfer-native
@@ -90,9 +91,9 @@ jobs:
       - name: Download apk-capable OpenWrt SDK
         run: |
           set -eu
-          SDK_URL="https://downloads.openwrt.org/snapshots/targets/x86/64/openwrt-sdk-x86-64_gcc-14.4.0_musl.Linux-x86_64.tar.zst"
-          SUMS_URL="https://downloads.openwrt.org/snapshots/targets/x86/64/sha256sums"
-          SDK_FILE="openwrt-sdk-x86-64_gcc-14.4.0_musl.Linux-x86_64.tar.zst"
+          SDK_URL="https://downloads.openwrt.org/releases/25.12.6/targets/x86/64/openwrt-sdk-25.12.6-x86-64_gcc-14.3.0_musl.Linux-x86_64.tar.zst"
+          SUMS_URL="https://downloads.openwrt.org/releases/25.12.6/targets/x86/64/sha256sums"
+          SDK_FILE="openwrt-sdk-25.12.6-x86-64_gcc-14.3.0_musl.Linux-x86_64.tar.zst"
           mkdir -p "$RUNNER_TEMP/sdk"
           curl -fsSL --retry 5 --connect-timeout 30 -o "$RUNNER_TEMP/sha256sums" "$SUMS_URL"
           curl -fL --retry 5 --retry-delay 5 --connect-timeout 30 --speed-time 60 --speed-limit 1024 \
@@ -134,6 +135,7 @@ jobs:
               --info "depends:libc curl jq" \
               --script "post-install:$GITHUB_WORKSPACE/scripts/post-install" \
               --script "post-upgrade:$GITHUB_WORKSPACE/scripts/post-install" \
+              --script "pre-deinstall:$GITHUB_WORKSPACE/scripts/pre-deinstall" \
               --script "post-deinstall:$GITHUB_WORKSPACE/scripts/post-deinstall" \
               --files "$ARCHROOT" \
               --output "$GITHUB_WORKSPACE/dist/luci-app-yandex-internetometer-${PROJECT_VERSION}-openwrt-snapshot-$arch.apk"

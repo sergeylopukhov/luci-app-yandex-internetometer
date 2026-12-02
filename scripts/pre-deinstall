@@ -1,0 +1,7 @@
+#!/bin/sh
+[ -z "${IPKG_INSTROOT:-}" ] || exit 0
+if [ -x /etc/init.d/yi_schedule ]; then
+	/etc/init.d/yi_schedule stop
+	/etc/init.d/yi_schedule disable
+fi
+exit 0

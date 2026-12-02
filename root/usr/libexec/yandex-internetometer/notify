@@ -1,0 +1,38 @@
+#!/bin/sh
+get() { uci -q get "yi_schedule.main.$1"; }
+telegram=$(get telegram)
+gotify=$(get gotify)
+[ "$telegram" = 1 ] || [ "$gotify" = 1 ] || exit 0
+message=$(jq -er 'select(.ok == true and .phase == "complete") |
+	["Internetometer · " + .timestamp,
+	 "↓ " + (.download_mbps | tostring) + " Mbps",
+	 (if .upload_mbps != null then "↑ " + (.upload_mbps | tostring) + " Mbps" else empty end),
+	 "Ping " + (.ping_ms | tostring) + " ms",
+	 "Jitter " + (.jitter_ms | tostring) + " ms"] | join("\n")') || exit 1
+
+# Pass credentials via stdin. Do not follow redirects or log response bodies.
+post() { curl -q -gfs --proto '=http,https' --connect-timeout 5 --max-time 15 --config - "$@"; }
+send_telegram() {
+	token=$(get telegram_token)
+	chat=$(get telegram_chat)
+	case "$token" in ''|*[!a-zA-Z0-9:_-]*) return 1;; esac
+	[ -n "$chat" ] || return 1
+	printf 'url = "https://api.telegram.org/bot%s/sendMessage"\n' "$token" |
+		post --data-urlencode "chat_id=$chat" --data-urlencode "text=$message" |
+		jq -es 'length == 1 and .[0].ok == true' >/dev/null
+}
+send_gotify() {
+	token=$(get gotify_token)
+	url=$(get gotify_url)
+	case "$token" in ''|*[!a-zA-Z0-9_-]*) return 1;; esac
+	case "$url" in http://?*|https://?*) ;; *) return 1;; esac
+	printf 'header = "X-Gotify-Key: %s"\n' "$token" |
+		post --data-urlencode "message=$message" --data-urlencode 'title=Internetometer' --url "${url%/}/message" |
+		jq -es 'length == 1 and (.[0].id | type == "number")' >/dev/null
+}
+if [ "$telegram" = 1 ]; then
+	send_telegram || logger -t yandex-internetometer 'Telegram notification failed'
+fi
+if [ "$gotify" = 1 ]; then
+	send_gotify || logger -t yandex-internetometer 'Gotify notification failed'
+fi
