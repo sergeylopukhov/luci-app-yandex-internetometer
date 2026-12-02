@@ -29,9 +29,9 @@ class ScheduleTest(unittest.TestCase):
         p.write_text('#!/bin/sh\n' + script + '\n')
         p.chmod(0o755)
 
-    def tick(self, frequency, hour, minute):
+    def tick(self, frequency, hour, minute, *calendar):
         # sleep fails after one iteration, allowing deterministic clock changes.
-        subprocess.run([HELPERS / 'schedule', frequency, hour, minute],
+        subprocess.run([HELPERS / 'schedule', frequency, hour, minute, *calendar],
                        env=self.env, cwd=self.root, timeout=3)
 
     def test_slots(self):
@@ -56,6 +56,27 @@ echo '{"ok":true}'""")
         self.assertEqual((self.root / 'runs').read_text().splitlines(), ['run --json'] * 2)
         self.assertIn('Ping 4 ms', (self.root / 'request').read_text())
         self.assertFalse((self.root / 'logs').exists())
+
+    def test_calendar(self):
+        self.stub('date', 'case "$1" in +%S) echo 00;; *) echo "$CLOCK";; esac')
+        self.stub('sleep', 'exit 1')
+        self.stub('yandex-internetometer', 'echo "$CLOCK" >> runs; echo "$RESULT"')
+        cases = [
+            ('weekly', '20261205 03 05 6 05', '0', '01', False),
+            ('weekly', '20261206 03 05 0 06', '0', '01', True),
+            ('weekly', '20261207 04 05 1 07', '1', '01', False),
+            ('monthly', '20260430 03 05 4 30', '1', '31', False),
+            ('monthly', '20260531 03 05 0 31', '1', '31', True),
+            ('monthly', '20280229 03 05 2 29', '1', '29', True),
+        ]
+        expected = []
+        for mode, clock, weekday, monthday, due in cases:
+            self.env['CLOCK'] = clock
+            self.tick(mode, '03', '05', weekday, monthday)
+            if due:
+                expected.append(clock)
+            runs = self.root / 'runs'
+            self.assertEqual(runs.read_text().splitlines() if runs.exists() else [], expected)
 
     def test_channels(self):
         received = []
