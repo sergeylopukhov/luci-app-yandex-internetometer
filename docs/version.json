@@ -1,8 +1,8 @@
 {
-  "version": "2.1.11",
-  "package_version": "2.1.11-r1",
-  "tag": "v2.1.11",
-  "release_url": "https://github.com/sergeylopukhov/luci-app-yandex-internetometer/releases/tag/v2.1.11",
+  "version": "2.2.0",
+  "package_version": "2.2.0-r1",
+  "tag": "v2.2.0",
+  "release_url": "https://github.com/sergeylopukhov/luci-app-yandex-internetometer/releases/tag/v2.2.0",
   "install_url": "https://sergeylopukhov.github.io/luci-app-yandex-internetometer/install.sh",
-  "published_at": "2026-10-15T08:45:45Z"
+  "published_at": "2026-12-02T14:02:47Z"
 }
