@@ -44,6 +44,7 @@ var translations = {
 		"Day of the month": "Число месяца",
 		"Months without the selected date are skipped.": "Если в месяце нет выбранного числа, замер пропускается.",
 		"Minute": "Минута",
+		"Send notifications for manual tests too": "Отправлять уведомления и после ручных замеров",
 		"Send results to Telegram": "Отправлять результаты в Telegram",
 		"Bot token": "Токен бота",
 		"Chat ID": "ID чата",
@@ -51,6 +52,31 @@ var translations = {
 		"Gotify server URL": "Адрес сервера Gotify",
 		"Enter an HTTP or HTTPS server URL.": "Укажите адрес сервера с http:// или https://.",
 		"Application token": "Токен приложения",
+		"Test Telegram": "Проверить Telegram",
+		"Test Gotify": "Проверить Gotify",
+		"Click Save & Apply before testing new settings.": "Перед проверкой новых настроек нажмите «Сохранить и применить».",
+		"Sending test notification…": "Отправляем тестовое уведомление…",
+		"Test notification sent.": "Тестовое уведомление отправлено.",
+		"Unable to run the notification check on the router.": "Не удалось запустить проверку отправки на роутере.",
+		"Enable the channel and apply the settings first.": "Включите канал и примените настройки.",
+		"The saved token is empty or has an invalid format.": "Сохранённый токен пуст или имеет неверный формат.",
+		"The saved Telegram chat ID is empty.": "Сохранённый ID чата Telegram пуст.",
+		"The saved Gotify server URL is invalid.": "Сохранённый адрес сервера Gotify некорректен.",
+		"The router could not resolve the server address (DNS).": "Роутер не смог определить IP-адрес сервера (DNS).",
+		"The router could not connect to the server.": "Роутер не смог подключиться к серверу.",
+		"The server did not respond in time.": "Истекло время ожидания ответа сервера.",
+		"The router could not establish a secure connection (TLS).": "Роутер не смог установить защищённое соединение (TLS).",
+		"The connection to the server was interrupted.": "Соединение с сервером прервалось.",
+		"The server response exceeded the size limit.": "Ответ сервера превысил допустимый размер.",
+		"The server response did not confirm delivery.": "Ответ сервера не подтвердил отправку сообщения.",
+		"A network error interrupted delivery.": "Отправка прервалась из-за ошибки сети.",
+		"The Telegram API may be unreachable from this router.": "Возможно, API Telegram недоступен с этого роутера.",
+		"The server returned HTTP %s.": "Сервер вернул HTTP %s.",
+		"The server redirected the request. Check the Gotify server URL.": "Сервер перенаправил запрос. Проверьте адрес сервера Gotify.",
+		"Telegram rejected the request. Check the chat ID and the bot's access to the chat.": "Telegram отклонил запрос. Проверьте ID чата и доступ бота к чату.",
+		"The service refused access. Check the token and permissions.": "Сервис отказал в доступе. Проверьте токен и права.",
+		"Gotify did not find the message endpoint. Check the server URL.": "Gotify не нашёл адрес для отправки сообщений. Проверьте адрес сервера.",
+		"The service rate limit was reached. Try again later.": "Сервис ограничил частоту запросов. Повторите позже.",
 		"Monday": "Понедельник",
 		"Tuesday": "Вторник",
 		"Wednesday": "Среда",
@@ -1391,6 +1417,45 @@ function setShowDecimals(value) {
 	renderHistory();
 }
 
+function notificationFailure(channel, reason) {
+	var messages = {
+		disabled: 'Enable the channel and apply the settings first.',
+		invalid_token: 'The saved token is empty or has an invalid format.',
+		missing_chat: 'The saved Telegram chat ID is empty.',
+		invalid_url: 'The saved Gotify server URL is invalid.',
+		dns: 'The router could not resolve the server address (DNS).',
+		connect: 'The router could not connect to the server.',
+		timeout: 'The server did not respond in time.',
+		tls: 'The router could not establish a secure connection (TLS).',
+		connection_lost: 'The connection to the server was interrupted.',
+		response_too_large: 'The server response exceeded the size limit.',
+		invalid_response: 'The server response did not confirm delivery.',
+		network: 'A network error interrupted delivery.'
+	};
+	var http = /^http_([345][0-9][0-9])$/.exec(reason);
+	if (http) {
+		var code = http[1];
+		var status = T('The server returned HTTP %s.').replace('%s', code);
+		var hint;
+		if (channel === 'gotify' && code.charAt(0) === '3')
+			hint = 'The server redirected the request. Check the Gotify server URL.';
+		else if (channel === 'telegram' && code === '400')
+			hint = "Telegram rejected the request. Check the chat ID and the bot's access to the chat.";
+		else if (code === '401' || code === '403')
+			hint = 'The service refused access. Check the token and permissions.';
+		else if (channel === 'gotify' && code === '404')
+			hint = 'Gotify did not find the message endpoint. Check the server URL.';
+		else if (code === '429')
+			hint = 'The service rate limit was reached. Try again later.';
+		return hint ? status + ' ' + T(hint) : status;
+	}
+
+	var message = T(messages[reason] || 'Unable to run the notification check on the router.');
+	if (channel === 'telegram' && /^(dns|connect|timeout|connection_lost)$/.test(reason))
+		message += ' ' + T('The Telegram API may be unreachable from this router.');
+	return message;
+}
+
 function renderScheduleSettings() {
 	var m = new form.Map('yi_schedule', T('Schedule and notifications'),
 		T('Scheduled tests use the router clock. If a test is already running, the slot is skipped.'));
@@ -1434,6 +1499,10 @@ function renderScheduleSettings() {
 	o.depends('frequency', 'monthly');
 	timeField('minute', T('Minute'), 60, '00');
 
+	o = s.option(form.Flag, 'notify_manual', T('Send notifications for manual tests too'));
+	o.default = o.enabled;
+	o.rmempty = false;
+
 	function credential(name, label, channel, password) {
 		var field = s.option(form.Value, name, label);
 		field.depends(channel, '1');
@@ -1442,9 +1511,38 @@ function renderScheduleSettings() {
 		field.password = password;
 		return field;
 	}
+
+	function notificationTest(channel, label) {
+		var field = s.option(form.DummyValue, '_test_' + channel, T(label));
+		field.depends(channel, '1');
+		field.description = T('Click Save & Apply before testing new settings.');
+		field.renderWidget = function() {
+			var status = E('p', { 'role': 'status' });
+			var button = E('button', {
+				'type': 'button',
+				'class': 'cbi-button cbi-button-action',
+				'click': function() {
+					button.disabled = true;
+					status.textContent = T('Sending test notification…');
+					return fs.exec_direct('/usr/libexec/yandex-internetometer/notify-test', [channel, appLanguage], 'json').then(function(result) {
+						status.textContent = result && result.ok === true ? T('Test notification sent.') :
+							notificationFailure(channel, result && result.reason);
+					}, function() {
+						status.textContent = notificationFailure(channel);
+					}).finally(function() {
+						button.disabled = false;
+					});
+				}
+			}, T(label));
+			button.disabled = this.map.readonly;
+			return E('div', {}, [button, status]);
+		};
+	}
+
 	s.option(form.Flag, 'telegram', T('Send results to Telegram'));
 	credential('telegram_token', T('Bot token'), 'telegram', true);
 	credential('telegram_chat', T('Chat ID'), 'telegram', false);
+	notificationTest('telegram', 'Test Telegram');
 	s.option(form.Flag, 'gotify', T('Send results to Gotify'));
 	o = credential('gotify_url', T('Gotify server URL'), 'gotify', false);
 	o.placeholder = 'https://gotify.example.org';
@@ -1452,6 +1550,7 @@ function renderScheduleSettings() {
 		return /^https?:\/\/[^\s/?#@]+(?:\/[^\s?#]*)?$/.test(value) || T('Enter an HTTP or HTTPS server URL.');
 	};
 	credential('gotify_token', T('Application token'), 'gotify', true);
+	notificationTest('gotify', 'Test Gotify');
 	return m.render();
 }
 

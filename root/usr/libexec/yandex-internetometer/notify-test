@@ -1,0 +1,6 @@
+#!/bin/sh
+if reason=$("$(dirname "$0")/notify" test "$@"); then
+	printf '%s\n' '{"ok":true}'
+else
+	jq -cn --arg reason "$reason" '{ok:false,reason:$reason}'
+fi

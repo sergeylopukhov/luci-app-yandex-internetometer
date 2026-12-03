@@ -27,6 +27,21 @@ jq -e '.running == false and .ok == false and .phase == "error"' "$TEST_ROOT/int
 PROGRESS_PHASE=complete; QUALITY=complete; UPLOAD_VALUE=80
 finish_state true null >/dev/null
 history_test | jq -e '.records | length == 1' >/dev/null
+cat > "$TEST_ROOT/notifier" <<'NOTIFIER'
+#!/bin/sh
+[ "$1" = manual ] || exit 1
+cat >> "$YANDEX_INTERNETOMETER_STATE_DIR/notifications"
+NOTIFIER
+chmod +x "$TEST_ROOT/notifier"
+NOTIFIER="$TEST_ROOT/notifier"
+NOTIFY_MANUAL=1
+PROGRESS_PHASE=cancelled
+finish_state false 'Test cancelled' >/dev/null
+PROGRESS_PHASE=complete
+finish_state true null >/dev/null
+wait
+jq -se 'length == 1 and .[0].ok and .[0].phase == "complete"' "$STATE_DIR/notifications" >/dev/null
+NOTIFY_MANUAL=0
 STREAMS=auto; UPLOAD_STREAMS=auto; validate_settings
 # The nearest latency server is used even when Yandex lists a distant one first.
 latency_urls() { printf '%s\n' https://far.cdn.yandex.net/ping https://near.cdn.yandex.net/ping https://down.cdn.yandex.net/ping; }
@@ -78,5 +93,5 @@ nearest_latency_url() { printf 'https://fixture.cdn.yandex.net/ping\n'; }
     run_test
 ) > "$TEST_ROOT/zero-upload" && exit 1
 jq -e '.ok == false and .phase == "error" and .quality == "partial" and .download_mbps == 100 and .error == "Upload failed; result is incomplete"' "$TEST_ROOT/zero-upload" >/dev/null
-history_test | jq -e '.records | length == 1' >/dev/null
+history_test | jq -e '.records | length == 2' >/dev/null
 printf '%s\n' 'state tests: ok'

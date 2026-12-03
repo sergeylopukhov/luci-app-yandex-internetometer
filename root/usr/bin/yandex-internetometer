@@ -11,6 +11,7 @@ WORKER_FILE="$STATE_DIR/workers"
 SELF="${YANDEX_INTERNETOMETER_SELF:-/usr/bin/yandex-internetometer}"
 ENGINE="${YANDEX_INTERNETOMETER_ENGINE:-/usr/libexec/yandex-internetometer/transfer}"
 NATIVE_ENGINE="${YANDEX_INTERNETOMETER_NATIVE_ENGINE:-/usr/libexec/yandex-internetometer/transfer-native}"
+NOTIFIER="${YANDEX_INTERNETOMETER_NOTIFIER:-/usr/libexec/yandex-internetometer/notify}"
 ACTIVE_ENGINE="$ENGINE"; ENGINE_NAME=""
 GET_PROBES_URL="https://yandex.ru/internet/api/v0/get-probes"
 REFERER="https://yandex.ru/internet/"; USER_AGENT="Mozilla/5.0 (OpenWrt; Yandex Internetometer)"
@@ -178,7 +179,12 @@ finish_state() {
     CURRENT_RATE=null; PHASE_DURATION=0
     json="$(json_result "$ok" false "$DOWNLOAD_VALUE" "$UPLOAD_VALUE" "$PING_VALUE" "$JITTER_VALUE" "$PROBES_VALUE" "$SERVER_VALUE" "$error")" || return 1
     printf '%s\n' "$json" > "$RESULT_FILE.progress" && mv "$RESULT_FILE.progress" "$RESULT_FILE"
-    if [ "$ok" = true ] && [ "$PROGRESS_PHASE" = complete ]; then history_append "$json" || debug_log 'Unable to save measurement history'; fi
+    if [ "$ok" = true ] && [ "$PROGRESS_PHASE" = complete ]; then
+        history_append "$json" || debug_log 'Unable to save measurement history'
+        if [ "${NOTIFY_MANUAL:-0}" = 1 ] && [ -x "$NOTIFIER" ]; then
+            (printf '%s\n' "$json" | "$NOTIFIER" manual) </dev/null >/dev/null 2>&1 &
+        fi
+    fi
     [ "$JSON_MODE" = 1 ] && printf '%s\n' "$json"
     return 0
 }
@@ -344,7 +350,7 @@ if [ "${YANDEX_INTERNETOMETER_LIBRARY:-0}" = 1 ]; then return 0 2>/dev/null || e
 load_config; command="$1"; [ -n "$command" ] || { usage; exit 1; }; shift
 case "$command" in
     run) parse_run_args "$@"; validate_settings; run_test;;
-    _run) JSON_MODE=1; validate_settings; run_test reserved;;
+    _run) JSON_MODE=1; NOTIFY_MANUAL=1; validate_settings; run_test reserved;;
     start) start_test;; status) status_test;; stop) stop_test;;
     history) history_test;; history-clear) history_clear;; *) usage; exit 1;;
 esac

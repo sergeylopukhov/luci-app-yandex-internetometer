@@ -1,5 +1,72 @@
 #!/bin/sh
 get() { uci -q get "yi_schedule.main.$1"; }
+# Pass credentials via stdin. Do not follow redirects or log response bodies.
+failure() { printf '%s\n' "$1"; return 1; }
+post() {
+	local filter="$1" response status newline='
+'
+	shift
+	response=$(curl -q -gs --proto '=http,https' --connect-timeout 5 --max-time 15 \
+		--max-filesize 65536 --write-out '\n%{http_code}' --config - "$@")
+	case "$?" in
+		0) ;;
+		3) failure invalid_url; return 1;;
+		5|6) failure dns; return 1;;
+		7) failure connect; return 1;;
+		28) failure timeout; return 1;;
+		35|51|58|59|60|77|83|90|91) failure tls; return 1;;
+		52|55|56) failure connection_lost; return 1;;
+		63) failure response_too_large; return 1;;
+		*) failure network; return 1;;
+	esac
+	status="${response##*"$newline"}"
+	case "$status" in
+		2[0-9][0-9]) ;;
+		[345][0-9][0-9]) failure "http_$status"; return 1;;
+		*) failure invalid_response; return 1;;
+	esac
+	printf '%s\n' "${response%"$newline"*}" | jq -es "$filter" >/dev/null 2>&1 ||
+		failure invalid_response
+}
+send_telegram() {
+	local token chat
+	token=$(get telegram_token)
+	chat=$(get telegram_chat)
+	case "$token" in ''|*[!a-zA-Z0-9:_-]*) failure invalid_token; return 1;; esac
+	[ -n "$chat" ] || { failure missing_chat; return 1; }
+	printf 'url = "https://api.telegram.org/bot%s/sendMessage"\n' "$token" |
+		post 'length == 1 and .[0].ok == true' --data-urlencode "chat_id=$chat" --data-urlencode "text=$message"
+}
+send_gotify() {
+	local token url
+	token=$(get gotify_token)
+	url=$(get gotify_url)
+	case "$token" in ''|*[!a-zA-Z0-9._-]*) failure invalid_token; return 1;; esac
+	case "$url" in http://?*|https://?*) ;; *) failure invalid_url; return 1;; esac
+	printf 'header = "X-Gotify-Key: %s"\n' "$token" |
+		post 'length == 1 and (.[0].id | type == "number")' \
+			--data-urlencode "message=$message" --data-urlencode 'title=Internetometer' --url "${url%/}/message"
+}
+case "${1:-}" in
+	test)
+		case "${3:-}" in
+			ru) message='Тестовое уведомление Интернетометра';;
+			*) message='Internetometer test notification';;
+		esac
+		case "${2:-}" in
+			telegram) if [ "$(get telegram)" = 1 ]; then send_telegram; else failure disabled; fi;;
+			gotify) if [ "$(get gotify)" = 1 ]; then send_gotify; else failure disabled; fi;;
+			*) failure unknown_channel;;
+		esac
+		exit "$?"
+		;;
+	manual)
+		manual=$(get notify_manual)
+		[ "${manual:-1}" = 1 ] || exit 0
+		;;
+	'') ;;
+	*) exit 1;;
+esac
 telegram=$(get telegram)
 gotify=$(get gotify)
 [ "$telegram" = 1 ] || [ "$gotify" = 1 ] || exit 0
@@ -9,30 +76,9 @@ message=$(jq -er 'select(.ok == true and .phase == "complete") |
 	 (if .upload_mbps != null then "↑ " + (.upload_mbps | tostring) + " Mbps" else empty end),
 	 "Ping " + (.ping_ms | tostring) + " ms",
 	 "Jitter " + (.jitter_ms | tostring) + " ms"] | join("\n")') || exit 1
-
-# Pass credentials via stdin. Do not follow redirects or log response bodies.
-post() { curl -q -gfs --proto '=http,https' --connect-timeout 5 --max-time 15 --config - "$@"; }
-send_telegram() {
-	token=$(get telegram_token)
-	chat=$(get telegram_chat)
-	case "$token" in ''|*[!a-zA-Z0-9:_-]*) return 1;; esac
-	[ -n "$chat" ] || return 1
-	printf 'url = "https://api.telegram.org/bot%s/sendMessage"\n' "$token" |
-		post --data-urlencode "chat_id=$chat" --data-urlencode "text=$message" |
-		jq -es 'length == 1 and .[0].ok == true' >/dev/null
-}
-send_gotify() {
-	token=$(get gotify_token)
-	url=$(get gotify_url)
-	case "$token" in ''|*[!a-zA-Z0-9_-]*) return 1;; esac
-	case "$url" in http://?*|https://?*) ;; *) return 1;; esac
-	printf 'header = "X-Gotify-Key: %s"\n' "$token" |
-		post --data-urlencode "message=$message" --data-urlencode 'title=Internetometer' --url "${url%/}/message" |
-		jq -es 'length == 1 and (.[0].id | type == "number")' >/dev/null
-}
 if [ "$telegram" = 1 ]; then
-	send_telegram || logger -t yandex-internetometer 'Telegram notification failed'
+	reason=$(send_telegram) || logger -t yandex-internetometer "Telegram notification failed ($reason)"
 fi
 if [ "$gotify" = 1 ]; then
-	send_gotify || logger -t yandex-internetometer 'Gotify notification failed'
+	reason=$(send_gotify) || logger -t yandex-internetometer "Gotify notification failed ($reason)"
 fi

@@ -53,7 +53,7 @@ Packages are built separately for each OpenWrt architecture. On upgrade to 2.0.0
 
 Open **Status → Internetometer → Settings** in LuCI. Enable scheduled tests and choose a time on the router clock. Tests can run hourly at a selected minute, daily, weekly on a selected day, or monthly on a selected date from 1 to 31. If a month does not contain the selected date, the test is skipped that month. Click **Save & Apply** to activate the schedule. Completed measurements appear in History. If another test is already running when the scheduled time arrives, that run is skipped.
 
-You can send completed scheduled results to Telegram, Gotify, or both. For Telegram, enter a bot token and chat ID. For Gotify, enter the server URL and application token. Use the eye button to show or hide a token. Each message contains the measurement time, download and upload speeds, ping and jitter. Upload speed is omitted when the upload test is disabled.
+You can send completed results to Telegram, Gotify, or both. **Send notifications for manual tests too** is enabled by default and works even when scheduled tests are off. For Telegram, enter a bot token and chat ID. For Gotify, enter the server URL and application token. Click **Save & Apply**, then use **Test Telegram** or **Test Gotify** to send a test message. Measurement notifications contain the time, download and upload speeds, ping and jitter. Upload speed is omitted when the upload test is disabled.
 
 Scheduled tests and notifications are disabled by default. Delivery failures are recorded in the system log under `yandex-internetometer`.
 
@@ -107,7 +107,7 @@ wget -qO- https://sergeylopukhov.github.io/luci-app-yandex-internetometer/instal
 
 Откройте в LuCI **Статус → Интернетометр → Настройки**. Включите замеры и укажите время по часам роутера. Их можно запускать каждый час в выбранную минуту, ежедневно, еженедельно в выбранный день или ежемесячно в выбранное число от 1 до 31. Если в месяце нет выбранного числа, замер за этот месяц пропускается. Нажмите **Сохранить и применить**, чтобы расписание вступило в силу. Завершённые замеры сохраняются в истории. Если в назначенное время уже идёт другой замер, запланированный запуск пропускается.
 
-Результаты плановых замеров можно отправлять в Telegram, Gotify или одновременно в оба сервиса. Для Telegram укажите токен бота и ID чата, для Gotify — адрес сервера и токен приложения. Кнопка с изображением глаза показывает или скрывает токен. В сообщении указаны время замера, входящая и исходящая скорость, пинг и джиттер. Если исходящий замер отключён, его скорость в сообщении не показывается.
+Результаты завершённых замеров можно отправлять в Telegram, Gotify или в оба сервиса. Галочка **«Отправлять уведомления и после ручных замеров»** включена по умолчанию и действует даже при выключенном расписании. Для Telegram укажите токен бота и ID чата, для Gotify укажите адрес сервера и токен приложения. Нажмите **«Сохранить и применить»**, затем отправьте тестовое сообщение кнопкой **«Проверить Telegram»** или **«Проверить Gotify»**. Уведомление о замере содержит время, входящую и исходящую скорость, пинг и джиттер. Если исходящий замер отключён, его скорость в сообщении не показывается.
 
 По умолчанию замеры по расписанию и уведомления выключены. Ошибки доставки записываются в системный журнал с меткой `yandex-internetometer`.
 
