@@ -4,6 +4,8 @@
   <a href="#english">English</a> · <a href="#русский">Русский</a>
 </p>
 
+![Internetometer interface with demo data](docs/screenshot-demo.png)
+
 <p align="center">
   <a href="https://github.com/sergeylopukhov/luci-app-yandex-internetometer/releases/latest"><img src="https://img.shields.io/github/v/release/sergeylopukhov/luci-app-yandex-internetometer?label=version" alt="Version"></a>
   <a href="https://github.com/sergeylopukhov/luci-app-yandex-internetometer/releases"><img src="https://img.shields.io/github/downloads/sergeylopukhov/luci-app-yandex-internetometer/total?label=downloads" alt="Downloads"></a>
