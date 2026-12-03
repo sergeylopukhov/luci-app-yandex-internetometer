@@ -28,7 +28,10 @@
 		"write": {
 			"uci": [
 				"yi_schedule"
-			]
+			],
+			"file": {
+				"/usr/libexec/yandex-internetometer/notify-test": [ "exec" ]
+			}
 		}
 	}
 }

@@ -73,7 +73,8 @@ def main():
             check('./prerm' in control.getnames(), 'missing scheduler removal hook')
             check('/etc/config/yi_schedule' in control.extractfile('./conffiles').read().decode().splitlines(), 'schedule config not preserved')
             check(data.getmember('./etc/config/yi_schedule').mode & 0o777 == 0o600, 'schedule credentials permissions')
-            for script in ('etc/init.d/yi_schedule', 'usr/libexec/yandex-internetometer/schedule', 'usr/libexec/yandex-internetometer/notify'):
+            for script in ('etc/init.d/yi_schedule', 'usr/libexec/yandex-internetometer/schedule',
+                           'usr/libexec/yandex-internetometer/notify', 'usr/libexec/yandex-internetometer/notify-test'):
                 check(data.getmember('./' + script).mode & 0o111, f'{script} not executable')
             names = set(data.getnames())
             menu = json.load(data.extractfile('./usr/share/luci/menu.d/luci-app-yandex-internetometer.json'))
